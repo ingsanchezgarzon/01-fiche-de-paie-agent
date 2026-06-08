@@ -2,9 +2,9 @@
 
 > **PDF → Markdown → Excel** — modular, reusable, ready for AI agents.
 
-A local ETL pipeline that converts French payslips (fiches de paie) into a clean,
+A local ETL pipeline that converts French payslips (*fiches de paie*) into a clean,
 analysis-ready Excel file using Microsoft's **MarkItDown** for document conversion
-and a regex-based parser that handles two ELC payslip templates automatically.
+and a regex-based parser that automatically detects multiple payslip layouts.
 
 ```
 data/raw/*.pdf
@@ -17,27 +17,27 @@ data/interim/*.md
     │
     ▼  Skill: PayslipParserSkill — extracts 10 financial fields per month
     │
-    ▼  consolidate + dedup + sort chronologically
+    ▼  consolidate + deduplicate + sort chronologically
     │
     ▼  export Excel (freeze pane, auto-filter, auto-column width)
     │
-data/output/historico_nominas.xlsx
+data/output/payslips_history.xlsx
     │
     ▼  Hook (notifier) — console summary + optional Teams/Slack
 ```
 
 ## Features
 
-- **Two payslip templates** detected automatically: classic "BULLETIN DE PAIE"
-  (2022 → ~mid-2024) and the newer "ELCE" format (Sep-2024 →).
-- **Fault-tolerant**: a failed PDF is logged and skipped; the rest continue.
-- **Idempotent**: re-running only processes new/changed PDFs.
-- **Locale-aware**: handles both European (`4.918,00`) and US (`4,618.00`)
+- **Auto-detects payslip layouts** — supports classic and modern French payslip
+  templates without any configuration.
+- **Fault-tolerant** — a failed PDF is logged and skipped; the rest continue.
+- **Idempotent** — re-running only processes new or changed PDFs.
+- **Locale-aware** — handles both European (`4.918,00`) and US (`4,618.00`)
   number formatting in the same batch.
-- **Privacy-safe**: `data/` is gitignored. Sample anonymised `.md` files
-  in `samples/` let the community test without real payslips.
-- **CI-ready**: 37-test suite (`pytest`) passes with no MarkItDown dependency
-  — GitHub Actions runs on plain `pandas + openpyxl + tqdm`.
+- **Privacy-safe** — `data/` is gitignored. Anonymised sample `.md` files
+  in `samples/` let anyone test without real payslips.
+- **CI-ready** — 37-test suite (`pytest`) passes with no MarkItDown dependency;
+  GitHub Actions runs on plain `pandas + openpyxl + tqdm`.
 
 ## Project structure
 
@@ -53,16 +53,16 @@ data/output/historico_nominas.xlsx
 ├── src/                            # Core parsing engine (validated logic)
 │   ├── converter.py
 │   ├── parser.py
-│   └── pipeline.py                 # Alternative entry point (src/pipeline.py)
+│   └── pipeline.py                 # Alternative entry point
 ├── samples/
-│   ├── sample_format_b_elce.md     # Anonymised ELCE-format payslip
-│   └── sample_format_a_classic.md  # Anonymised classic-format payslip
+│   ├── sample_modern_layout.md     # Anonymised modern-format payslip
+│   └── sample_classic_layout.md    # Anonymised classic-format payslip
 ├── tests/
 │   └── test_parser.py              # 37 pytest tests (no real data needed)
-├── data/                           # gitignored
+├── data/                           # gitignored — never committed
 │   ├── raw/                        # Input PDFs
 │   ├── interim/                    # Intermediate .md files
-│   └── output/                     # historico_nominas.xlsx
+│   └── output/                     # Output Excel file
 ├── requirements.txt
 └── .github/workflows/ci.yml
 ```
@@ -112,7 +112,7 @@ python main.py --raw /path/to/pdfs --output results/output.xlsx
 python main.py --dry-run
 ```
 
-The result is written to `data/output/historico_nominas.xlsx`.
+The result is written to `data/output/payslips_history.xlsx`.
 
 ### 4. Run the tests
 
@@ -127,16 +127,16 @@ samples in `samples/`.
 
 | Column | Description |
 |---|---|
-| Periodo / Año / Mes / Fecha | Payslip period |
-| Salaire Brut | Total gross (includes bonuses/premiums) |
-| Cotis. Salariales | Total employee social contributions |
-| Cotis. Patronales | Total employer social contributions |
-| Net Imposable | Taxable net income |
-| Impôt (PAS) | Income-tax withholding (prélèvement à la source) |
-| Net antes de Impuesto | Net before income tax |
-| Net à Payer (banco) | Amount transferred to bank account |
-| Formato | Template version ("A" classic or "B" ELCE) |
-| Archivo | Source filename (for traceability) |
+| Period / Year / Month / Date | Payslip period and date components |
+| Gross Salary | Total gross pay (including bonuses and premiums) |
+| Employee Contributions | Total employee social charges |
+| Employer Contributions | Total employer social charges |
+| Taxable Net | Net taxable income |
+| Income Tax (PAS) | Withholding tax (*prélèvement à la source*) |
+| Net before Tax | Net income before tax deduction |
+| Net Payable | Amount transferred to bank account |
+| Template | Payslip layout version detected |
+| Source File | Original filename (for traceability) |
 
 ## Using Skills in your own project
 
@@ -151,7 +151,7 @@ markdown_text = converter.execute("payslips/janvier_2026.pdf")
 # Parse a payslip Markdown string
 parser = PayslipParserSkill()
 record = parser.execute(markdown_text, source_name="janvier_2026")
-print(record["net_a_payer"])  # → 3585.91
+print(record["net_a_payer"])  # → 2884.38
 
 # Batch: convert all PDFs in a folder, parse all .md files
 md_paths, errors = converter.execute_batch(input_dir="data/raw/", output_dir="data/interim/")
@@ -160,10 +160,10 @@ records, excluded, unrecognised = parser.execute_batch(md_paths)
 
 ## Hooks
 
-### Hook: Validation (pre-execution)
+### Validation hook (pre-execution)
 
-Filters PDFs before conversion to avoid wasting time on corrupted or
-non-payslip files (Year-End statements, employment contracts, etc.).
+Filters PDFs before conversion to skip corrupted, empty, or clearly
+non-payslip files (year-end statements, employment contracts, etc.).
 
 ```python
 from hooks.hook_validation import filter_valid_pdfs
@@ -173,9 +173,9 @@ valid, skipped = filter_valid_pdfs(sorted(Path("data/raw").glob("*.pdf")))
 # skipped → [(path, reason), …]
 ```
 
-### Hook: Notifier (post-execution)
+### Notifier hook (post-execution)
 
-Logs a structured run summary to the console. Extend with Teams or Slack:
+Logs a structured run summary to the console. Optionally send to Teams or Slack:
 
 ```bash
 # Enable Teams notifications:
@@ -185,14 +185,20 @@ export TEAMS_WEBHOOK_URL="https://outlook.office.com/webhook/..."
 export SLACK_WEBHOOK_URL="https://hooks.slack.com/services/..."
 ```
 
-## Supported payslip formats
+## Supported payslip layouts
 
-| Format | Template name | Period | Detection |
-|---|---|---|---|
-| A | "BULLETIN DE PAIE" classic | 2022 → ~Aug 2024 | `PERIODE D'EMPLOI` keyword |
-| B | "ELCE" new | Sep 2024 → present | `Mois/année paie` keyword |
+The parser auto-detects the layout from document content. Two layouts are
+included out of the box:
 
-> **⚠️ Privacy notice:** Never commit real payslip PDFs or the generated Excel
+| Layout | Detection keyword | Number format |
+|---|---|---|
+| Classic | `PERIODE D'EMPLOI` | Digits without decimal separator (last 2 digits = cents) |
+| Modern | `Mois/année paie` | European decimal (`4.918,00`) |
+
+To add a new layout, implement a `_parse_format_X` function in `src/parser.py`
+and register its keyword in `detect_format()`.
+
+> **Privacy notice:** Never commit real payslip PDFs or the generated Excel
 > to version control. The `data/` directory is gitignored by default.
 > Use the anonymised samples in `samples/` for demos and community testing.
 
@@ -200,7 +206,7 @@ export SLACK_WEBHOOK_URL="https://hooks.slack.com/services/..."
 
 1. Fork the repository.
 2. Run `pytest tests/ -v` — all 37 tests must pass.
-3. If adding a new parser feature, add a corresponding test in `tests/test_parser.py`.
+3. If adding a new parser layout, add corresponding tests in `tests/test_parser.py`.
 4. Open a pull request — CI will validate automatically.
 
 ## License

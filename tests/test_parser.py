@@ -63,12 +63,12 @@ class TestParseCents:
 
 @pytest.fixture
 def format_b_text():
-    return (SAMPLES / "sample_format_b_elce.md").read_text(encoding="utf-8")
+    return (SAMPLES / "sample_modern_layout.md").read_text(encoding="utf-8")
 
 
 @pytest.fixture
 def format_a_text():
-    return (SAMPLES / "sample_format_a_classic.md").read_text(encoding="utf-8")
+    return (SAMPLES / "sample_classic_layout.md").read_text(encoding="utf-8")
 
 
 class TestDetection:
