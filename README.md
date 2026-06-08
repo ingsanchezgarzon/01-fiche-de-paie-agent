@@ -28,12 +28,9 @@ data/output/historico_nominas.xlsx
 
 ## Features
 
-- **Two payslip templates** detected automatically: classic "BULLETIN DE PAIE"
-  (2022 → ~mid-2024) and the newer "ELCE" format (Sep-2024 →).
 - **Fault-tolerant**: a failed PDF is logged and skipped; the rest continue.
 - **Idempotent**: re-running only processes new/changed PDFs.
-- **Locale-aware**: handles both European (`4.918,00`) and US (`4,618.00`)
-  number formatting in the same batch.
+- **Locale-aware**: handles both European and US number formatting in the same batch.
 - **Privacy-safe**: `data/` is gitignored. Sample anonymised `.md` files
   in `samples/` let the community test without real payslips.
 - **CI-ready**: 37-test suite (`pytest`) passes with no MarkItDown dependency
