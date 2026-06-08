@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  test:
+    name: Tests & Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install pandas openpyxl tqdm pytest
+          # MarkItDown is not required for unit tests (parser runs on sample .md files)
+
+      - name: Run tests
+        run: pytest tests/ -v --tb=short
+
+      - name: Smoke-test skills import
+        run: |
+          python -c "from skills.skill_parser import PayslipParserSkill; print('skill_parser OK')"
+          python -c "from hooks.hook_validation import validate_pdf; print('hook_validation OK')"
+          python -c "from hooks.hook_notifier import PipelineStats, notify; print('hook_notifier OK')"

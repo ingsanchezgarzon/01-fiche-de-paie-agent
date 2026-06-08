@@ -1,0 +1,10 @@
+# Core pipeline dependencies
+pandas>=2.0
+openpyxl>=3.1
+tqdm>=4.66
+
+# Testing
+pytest>=7.0
+
+# Document conversion (optional — only needed for PDF conversion, not for tests)
+# markitdown[all]

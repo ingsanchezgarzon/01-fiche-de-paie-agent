@@ -1,0 +1,36 @@
+# ⚠️  NEVER commit real payslip PDFs or generated Excel files.
+
+# Private payslip data — PDFs in root and all data/ subfolders
+*.pdf
+*.xlsx
+data/
+
+# Converted markdown from real payslips
+*_Convertido.md
+*_convertido.md
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.venv/
+env/
+
+# MarkItDown source clone (not part of this project)
+markitdown/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/settings.json
+.idea/
+
+# Scratch files used during development
+test_markitdown.py
+inspect_output.py
